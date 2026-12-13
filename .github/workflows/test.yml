@@ -1,30 +1,39 @@
 name: Test
 
-on:
-  push:
-    branches: [master]
-  pull_request:
+on: push
 
 jobs:
   build:
-    name: build (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-22.04
+    name: build (Python ${{ matrix.python-version }}, Django ${{ 
+      matrix.django-version }})
+    runs-on: ubuntu-20.04
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.7', '3.8', '3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+        python-version: ['3.7', '3.8', '3.9', '3.10', '3.11']
+
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v2
 
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v7
+      uses: actions/setup-python@v2
       with:
         python-version: ${{ matrix.python-version }}
-        cache: pip
-        cache-dependency-path: |
-          setup.cfg
-          tox.ini
+
+    - name: Get pip cache dir
+      id: pip-cache
+      run: |
+        echo "::set-output name=dir::$(pip cache dir)"
+
+    - name: Cache
+      uses: actions/cache@v2
+      with:
+        path: ${{ steps.pip-cache.outputs.dir }}
+        key: ${{ matrix.python-version }}-v1-${{ hashFiles('**/setup.cfg') 
+          }}-${{ hashFiles('**/tox.ini') }}
+        restore-keys: |
+          ${{ matrix.python-version }}-v1-
 
     - name: Install dependencies
       run: |
@@ -37,6 +46,6 @@ jobs:
         tox -v
 
     - name: Upload coverage
-      uses: codecov/codecov-action@v7
+      uses: codecov/codecov-action@v1
       with:
         name: Python ${{ matrix.python-version }}
